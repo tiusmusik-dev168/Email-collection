@@ -1,0 +1,2581 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workspace &amp; Akun Hub (Encrypted)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --sidebar-bg: #0f172a;
+    --sidebar-text: #cbd5e1;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* Lock Screen Overlay */
+  #lockScreen {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+  }
+
+  .lock-card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 420px;
+    border-radius: 14px;
+    padding: 28px 26px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+  }
+
+  .lock-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #dbeafe;
+    color: #1e40af;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+
+  .lock-title {
+    margin: 0 0 6px;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .lock-desc {
+    margin: 0 0 18px;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .form-group {
+    margin-bottom: 14px;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: #334155;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    outline: none;
+  }
+
+  .form-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  }
+
+  .lock-error {
+    color: var(--danger);
+    font-size: 0.83rem;
+    margin-bottom: 12px;
+    display: none;
+  }
+
+  .lock-hint {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* App Wrapper */
+  #appContainer {
+    display: none;
+  }
+
+  /* Top Navigation Bar */
+  .navbar {
+    background: var(--sidebar-bg);
+    color: #fff;
+    padding: 0 24px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+    background: var(--primary);
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 0.95rem;
+  }
+
+  .nav-menu {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nav-item {
+    position: relative;
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: none;
+    color: var(--sidebar-text);
+    padding: 8px 13px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+  }
+
+  .nav-btn:hover {
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+  }
+
+  .nav-btn.active {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .nav-btn.lock-btn {
+    background: rgba(220, 38, 38, 0.18);
+    color: #fca5a5;
+    border: 1px solid rgba(248, 113, 113, 0.3);
+  }
+
+  .nav-btn.lock-btn:hover {
+    background: #dc2626;
+    color: #fff;
+  }
+
+  /* Dropdown Menu */
+  .dropdown-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 240px;
+    max-height: 360px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+    padding: 6px;
+    z-index: 200;
+  }
+
+  .dropdown-menu.right {
+    left: auto;
+    right: 0;
+  }
+
+  .dropdown-menu.open {
+    display: block;
+  }
+
+  .dropdown-header {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 6px 10px 4px;
+    letter-spacing: 0.04em;
+  }
+
+  .dropdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .dropdown-item:hover {
+    background: #f1f5f9;
+  }
+
+  .dropdown-item .count {
+    font-size: 0.75rem;
+    background: #e2e8f0;
+    color: #334155;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 1120px;
+    margin: 24px auto;
+    padding: 0 20px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--primary);
+  }
+
+  .stat-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .stat-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    margin-top: 4px;
+    color: var(--text);
+  }
+
+  .stat-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .toolbar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .search-box {
+    flex: 1;
+    min-width: 240px;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.92rem;
+    outline: none;
+  }
+
+  .search-box:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+
+  select.filter-select {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .btn {
+    padding: 8px 13px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .btn:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+
+  .btn-full {
+    width: 100%;
+    padding: 11px 16px;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .section-panel {
+    display: none;
+  }
+  .section-panel.active {
+    display: block;
+  }
+
+  .section-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .section-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .card-table {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow-x: auto;
+    box-shadow: var(--shadow);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  th, td {
+    padding: 12px 15px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+
+  th {
+    background: #f8fafc;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8fafc; }
+
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.86rem;
+  }
+
+  .note {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .badge-Email { background: #dbeafe; color: #1e40af; }
+  .badge-GitHub { background: #f1f5f9; color: #334155; }
+  .badge-Lainnya { background: #fef3c7; color: #92400e; }
+  .badge-Vercel { background: #111827; color: #ffffff; }
+  .badge-Firebase { background: #ffedd5; color: #9a3412; }
+
+  .account-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  .account-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .account-card-header {
+    padding: 13px 16px;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .account-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+    word-break: break-all;
+  }
+
+  .project-list {
+    list-style: none;
+    margin: 0;
+    padding: 8px 14px;
+    flex: 1;
+  }
+
+  .project-item {
+    padding: 8px 4px;
+    border-bottom: 1px dashed var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+  }
+
+  .project-item:last-child {
+    border-bottom: none;
+  }
+
+  .project-link {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 500;
+    word-break: break-all;
+  }
+
+  .project-link:hover {
+    text-decoration: underline;
+  }
+
+  .empty-state {
+    padding: 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+
+  /* Security Settings Panel */
+  .security-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    max-width: 560px;
+    box-shadow: var(--shadow);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 2000;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 768px) {
+    .navbar {
+      height: auto;
+      padding: 12px 16px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .nav-menu {
+      flex-wrap: wrap;
+      width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lockScreen" style="display: none;">
+  <div class="lock-card">
+    <div class="lock-badge">AES-256-GCM • PBKDF2 ENCRYPTED</div>
+    <h1 class="lock-title" id="lockTitle">Buka Brankas Workspace</h1>
+    <p class="lock-desc" id="lockDesc">Masukkan Master Password untuk mendekripsi daftar akun, sandi, Vercel, dan Firebase.</p>
+
+    <form id="lockForm" onsubmit="handleUnlock(event)">
+      <div class="form-group">
+        <label class="form-label" for="masterPassInput">Master Password</label>
+        <input type="password" id="masterPassInput" class="form-input" placeholder="Masukkan sandi utama..." required="" autofocus="">
+      </div>
+
+      <div class="form-group" id="confirmGroup" style="display:none;">
+        <label class="form-label" for="confirmPassInput">Konfirmasi Master Password Baru</label>
+        <input type="password" id="confirmPassInput" class="form-input" placeholder="Ulangi sandi utama...">
+      </div>
+
+      <div class="lock-error" id="lockError" style="display: none;"></div>
+
+      <button type="submit" class="btn btn-primary btn-full" id="unlockSubmitBtn">Buka Brankas</button>
+    </form>
+
+    <div class="lock-hint" id="lockHint">
+      <strong>Sandi awal bawaan:</strong> <span class="mono">Tius2026!</span><br>
+      Setelah masuk, Anda dapat mengganti Master Password dan mengekspor salinan HTML yang sudah terenkripsi penuh.
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="appContainer" style="display: block;">
+  <nav class="navbar">
+    <div class="brand">
+      <div class="brand-icon">T</div>
+      <span>Workspace &amp; Akun Hub</span>
+    </div>
+
+    <div class="nav-menu">
+      <div class="nav-item">
+        <button class="nav-btn" data-tab="overview" onclick="switchTab('overview')">Ringkasan</button>
+      </div>
+
+      <div class="nav-item">
+        <button class="nav-btn" data-tab="accounts" onclick="toggleDropdown('dd-accounts', event)">
+          Akun &amp; Sandi ▾
+        </button>
+        <div class="dropdown-menu" id="dd-accounts">
+          <div class="dropdown-header">Filter Kategori</div>
+          <button class="dropdown-item" onclick="goAccounts('ALL')">Semua Akun <span class="count" id="cnt-acc-all">34</span></button>
+          <button class="dropdown-item" onclick="goAccounts('Email')">Email <span class="count" id="cnt-acc-email">17</span></button>
+          <button class="dropdown-item" onclick="goAccounts('GitHub')">GitHub <span class="count" id="cnt-acc-github">6</span></button>
+          <button class="dropdown-item" onclick="goAccounts('Lainnya')">Akun Lainnya <span class="count" id="cnt-acc-other">11</span></button>
+        </div>
+      </div>
+
+      <div class="nav-item">
+        <button class="nav-btn" data-tab="vercel" onclick="toggleDropdown('dd-vercel', event)">
+          Vercel <span id="nav-vercel-count" style="opacity:.8;font-size:.8em;">(40)</span> ▾
+        </button>
+        <div class="dropdown-menu" id="dd-vercel">
+          <div class="dropdown-header">Pilih Akun Vercel</div>
+          <button class="dropdown-item" onclick="goVercel('ALL')">Semua Akun Vercel <span class="count" id="cnt-vercel-all">40</span></button>
+          <div id="dd-vercel-list"><button class="dropdown-item"><span>timotiusfamily</span> <span class="count">0</span></button><button class="dropdown-item"><span>tiusmusik</span> <span class="count">5</span></button><button class="dropdown-item"><span>creative</span> <span class="count">8</span></button><button class="dropdown-item"><span>tiuss168</span> <span class="count">13</span></button><button class="dropdown-item"><span>timotiuss75</span> <span class="count">2</span></button><button class="dropdown-item"><span>tiuss75</span> <span class="count">12</span></button></div>
+        </div>
+      </div>
+
+      <div class="nav-item">
+        <button class="nav-btn" data-tab="firebase" onclick="toggleDropdown('dd-firebase', event)">
+          Firebase <span id="nav-fb-count" style="opacity:.8;font-size:.8em;">(50)</span> ▾
+        </button>
+        <div class="dropdown-menu" id="dd-firebase">
+          <div class="dropdown-header">Pilih Akun Firebase (9)</div>
+          <button class="dropdown-item" onclick="goFirebase('ALL')">Semua Akun Firebase <span class="count">50</span></button>
+          <div id="dd-firebase-list"><button class="dropdown-item"><span>timotiusfamily</span> <span class="count">9</span></button><button class="dropdown-item"><span>renunganlife</span> <span class="count">2</span></button><button class="dropdown-item"><span>sasmitatius</span> <span class="count">5</span></button><button class="dropdown-item"><span>timotiuss75</span> <span class="count">4</span></button><button class="dropdown-item"><span>tiuss75</span> <span class="count">12</span></button><button class="dropdown-item"><span>tiuss168</span> <span class="count">6</span></button><button class="dropdown-item"><span>belanjamudah45</span> <span class="count">2</span></button><button class="dropdown-item"><span>tiusmusik</span> <span class="count">6</span></button><button class="dropdown-item"><span>petunganjawa</span> <span class="count">3</span></button></div>
+        </div>
+      </div>
+
+      <div class="nav-item">
+        <button class="nav-btn active" data-tab="security" onclick="switchTab('security')">Keamanan</button>
+      </div>
+
+      <div class="nav-item">
+        <button class="nav-btn lock-btn" onclick="lockVault()">Kunci</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- TAB 1: RINGKASAN -->
+    <section id="tab-overview" class="section-panel">
+      <div class="section-header">
+        <h2 class="section-title">Ringkasan Aset Digital</h2>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card" onclick="goAccounts('ALL')">
+          <div class="stat-label">Total Akun &amp; Login</div>
+          <div class="stat-value" id="stat-accounts">34</div>
+          <div class="stat-sub">Email, GitHub &amp; Username</div>
+        </div>
+        <div class="stat-card" onclick="goVercel('ALL')">
+          <div class="stat-label">Proyek Vercel</div>
+          <div class="stat-value" id="stat-vercel">40</div>
+          <div class="stat-sub">Tersebar di 6 akun Vercel</div>
+        </div>
+        <div class="stat-card" onclick="goFirebase('ALL')">
+          <div class="stat-label">Proyek Firebase</div>
+          <div class="stat-value">50</div>
+          <div class="stat-sub">Tersebar di 9 akun Google</div>
+        </div>
+        <div class="stat-card" onclick="goAccounts('GitHub')">
+          <div class="stat-label">Akun GitHub</div>
+          <div class="stat-value">6</div>
+          <div class="stat-sub">Repositori &amp; organisasi</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" class="search-box" id="globalSearch" placeholder="Pencarian cepat di seluruh Akun, Vercel, dan Firebase..." oninput="runGlobalSearch()">
+      </div>
+      <div id="globalSearchResults"></div>
+    </section>
+
+    <!-- TAB 2: AKUN & SANDI -->
+    <section id="tab-accounts" class="section-panel">
+      <div class="section-header">
+        <h2 class="section-title">Daftar Akun &amp; Sandi</h2>
+        <button class="btn btn-primary" id="toggleAllPassBtn" onclick="toggleAllPasswords()">Tampilkan Semua Sandi</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" class="search-box" id="accSearch" placeholder="Cari email, username, atau catatan..." oninput="renderAccounts()">
+        <select class="filter-select" id="accCategory" onchange="renderAccounts()">
+          <option value="ALL">Semua Kategori</option>
+          <option value="Email">Email</option>
+          <option value="GitHub">GitHub</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </div>
+
+      <div class="card-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Kategori</th>
+              <th>Username / Email</th>
+              <th>Password</th>
+              <th>Aksi Cepat</th>
+            </tr>
+          </thead>
+          <tbody id="accountsTableBody"><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">amazing beach 168@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(0)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;amazing beach 168@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia99&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">creativecortex168@gmail.com</span>
+        <span class="note">Gmail (variasi: Liedia99)</span>
+      </td>
+      <td class="mono">•••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(1)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;creativecortex168@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedi99&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">dailygrace168@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(2)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;dailygrace168@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia45&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">Gracedaily168@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(3)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Gracedaily168@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia45&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">infoklenteng@gmial.com</span>
+        <span class="note">Gmail (cek typo @gmial.com)</span>
+      </td>
+      <td class="mono">••••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(4)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;infoklenteng@gmial.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia4545&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">Liediatoys@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(5)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Liediatoys@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Melawati88&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">petungan168@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(6)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;petungan168@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;liedia99&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">petunganjawa@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(7)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;petunganjawa@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia45&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">Sasmitatius@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(8)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Sasmitatius@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia45&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">sindujawakawedar@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(9)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;sindujawakawedar@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Jayeng4545&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">suitcoffee89@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(10)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;suitcoffee89@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;liedia88&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">thetaindigo168@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(11)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;thetaindigo168@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia45&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">timotius75@outlook.com</span>
+        <span class="note">Outlook (alias: Tius75@outllok)</span>
+      </td>
+      <td class="mono">••••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(12)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;timotius75@outlook.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Dewabumi99&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">tiusbook@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(13)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;tiusbook@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia4545&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">tiusmusik@gmail.com</span>
+        <span class="note">Gmail</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(14)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;tiusmusik@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia45&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">tiuss168@gmail.com</span>
+        <span class="note">Gmail (variasi: Lie4545)</span>
+      </td>
+      <td class="mono">••••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(15)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;tiuss168@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia4545&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Email">Email</span></td>
+      <td>
+        <span class="mono">timotius75</span>
+        <span class="note">Yahoo</span>
+      </td>
+      <td class="mono">••••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(16)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;timotius75&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;dewabumi99&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-GitHub">GitHub</span></td>
+      <td>
+        <span class="mono">creativecortex168@gmail.com</span>
+        <span class="note">Github meteorit</span>
+      </td>
+      <td class="mono">••••••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(17)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;creativecortex168@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Datartyono99&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-GitHub">GitHub</span></td>
+      <td>
+        <span class="mono">infoklenteng</span>
+        <span class="note">GitHub</span>
+      </td>
+      <td class="mono">•••••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(18)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;infoklenteng&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia4545@&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-GitHub">GitHub</span></td>
+      <td>
+        <span class="mono">petunganjawa@gmail.com</span>
+        <span class="note">GitHub</span>
+      </td>
+      <td class="mono">•••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(19)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;petunganjawa@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia99@&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-GitHub">GitHub</span></td>
+      <td>
+        <span class="mono">timotiusfamily@gmail.com</span>
+        <span class="note">GitHub</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(20)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;timotiusfamily@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia45&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-GitHub">GitHub</span></td>
+      <td>
+        <span class="mono">Tius75</span>
+        <span class="note">GitHub</span>
+      </td>
+      <td class="mono">•••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(21)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Tius75&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia99@&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-GitHub">GitHub</span></td>
+      <td>
+        <span class="mono">tiuss168@gmail.com</span>
+        <span class="note">Tius-su / Github - firebase</span>
+      </td>
+      <td class="mono">•••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(22)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;tiuss168@gmail.com&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia45@&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Lainnya">Lainnya</span></td>
+      <td>
+        <span class="mono">Jawakawedhar</span>
+        <span class="note">Umum (variasi: Gepent555)</span>
+      </td>
+      <td class="mono">•••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(23)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Jawakawedhar&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Gepeng555&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Lainnya">Lainnya</span></td>
+      <td>
+        <span class="mono">Jejakgaib75</span>
+        <span class="note">Umum</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(24)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Jejakgaib75&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia99&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Lainnya">Lainnya</span></td>
+      <td>
+        <span class="mono">Samsung akun</span>
+        <span class="note">Samsung Akun</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(25)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Samsung akun&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia45&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Lainnya">Lainnya</span></td>
+      <td>
+        <span class="mono">Sindu jawakawedhar</span>
+        <span class="note">Umum (variasi: Gepeng4545@)</span>
+      </td>
+      <td class="mono">•••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(26)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Sindu jawakawedhar&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;gepeng555&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Lainnya">Lainnya</span></td>
+      <td>
+        <span class="mono">Spiritualjawa99</span>
+        <span class="note">Umum</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(27)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Spiritualjawa99&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia45&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Lainnya">Lainnya</span></td>
+      <td>
+        <span class="mono">Tius8548</span>
+        <span class="note">Umum</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(28)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Tius8548&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia88&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Lainnya">Lainnya</span></td>
+      <td>
+        <span class="mono">Tiusafirmasi</span>
+        <span class="note">Umum</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(29)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Tiusafirmasi&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;li3dia99&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Lainnya">Lainnya</span></td>
+      <td>
+        <span class="mono">tiuscoffee</span>
+        <span class="note">Umum (variasi: Liedia99)</span>
+      </td>
+      <td class="mono">••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(30)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;tiuscoffee&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;lie99&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Lainnya">Lainnya</span></td>
+      <td>
+        <span class="mono">Tiushome61</span>
+        <span class="note">Umum</span>
+      </td>
+      <td class="mono">••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(31)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Tiushome61&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia45&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Lainnya">Lainnya</span></td>
+      <td>
+        <span class="mono">tiuss168</span>
+        <span class="note">Umum (variasi: Lie4545)</span>
+      </td>
+      <td class="mono">••••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(32)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;tiuss168&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Liedia4545&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr><tr>
+      <td><span class="badge badge-Lainnya">Lainnya</span></td>
+      <td>
+        <span class="mono">Tiuss, timotiuss,fsmily</span>
+        <span class="note">Umum (21 Mar 2025)</span>
+      </td>
+      <td class="mono">••••••••••</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(33)">Lihat</button>
+          <button class="btn" onclick="copyText(&quot;Tiuss, timotiuss,fsmily&quot;, &quot;Username&quot;)">Salin User</button>
+          <button class="btn btn-primary" onclick="copyText(&quot;Dewabumi99&quot;, &quot;Sandi&quot;)">Salin Sandi</button>
+        </div>
+      </td>
+    </tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: VERCEL -->
+    <section id="tab-vercel" class="section-panel">
+      <div class="section-header">
+        <h2 class="section-title">Proyek &amp; Domain Vercel</h2>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" class="search-box" id="vercelSearch" placeholder="Cari URL, domain, atau nama proyek Vercel..." oninput="renderVercel()">
+        <select class="filter-select" id="vercelAccountFilter" onchange="renderVercel()"><option value="ALL">Semua Akun Vercel (6)</option><option value="timotiusfamily">timotiusfamily (0 situs)</option><option value="tiusmusik">tiusmusik (5 situs)</option><option value="creative">creative (8 situs)</option><option value="tiuss168">tiuss168 (13 situs)</option><option value="timotiuss75">timotiuss75 (2 situs)</option><option value="tiuss75">tiuss75 (12 situs)</option></select>
+      </div>
+
+      <div class="account-grid" id="vercelGrid"><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Vercel">Vercel</span>
+          <span class="account-name" style="margin-left:6px;">timotiusfamily</span>
+        </div>
+        <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">0 situs</span>
+      </div>
+      <div class="empty-state">Belum ada URL proyek terdaftar</div>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Vercel">Vercel</span>
+          <span class="account-name" style="margin-left:6px;">tiusmusik</span>
+        </div>
+        <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">5 situs</span>
+      </div>
+      <ul class="project-list">
+          <li class="project-item">
+            <a class="project-link mono" href="https://kalender-metafisika-one.vercel.app/" target="_blank" rel="noopener">kalender-metafisika-one.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://kalender-metafisika-one.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://melanjaya.vercel.app/" target="_blank" rel="noopener">melanjaya.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://melanjaya.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://timotius.vercel.app/" target="_blank" rel="noopener">timotius.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://timotius.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://app-kesehatan-two.vercel.app/" target="_blank" rel="noopener">app-kesehatan-two.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://app-kesehatan-two.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://tius-player.vercel.app/" target="_blank" rel="noopener">tius-player.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://tius-player.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Vercel">Vercel</span>
+          <span class="account-name" style="margin-left:6px;">creative</span>
+        </div>
+        <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">8 situs</span>
+      </div>
+      <ul class="project-list">
+          <li class="project-item">
+            <a class="project-link mono" href="https://library-tius.vercel.app/" target="_blank" rel="noopener">library-tius.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://library-tius.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://op-rt.vercel.app/" target="_blank" rel="noopener">op-rt.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://op-rt.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://shintya-web-flax.vercel.app/" target="_blank" rel="noopener">shintya-web-flax.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://shintya-web-flax.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://library-ebook.vercel.app/" target="_blank" rel="noopener">library-ebook.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://library-ebook.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://projeksi-bisnis.vercel.app/" target="_blank" rel="noopener">projeksi-bisnis.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://projeksi-bisnis.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://www.kalenderjawaabadi.my.id/" target="_blank" rel="noopener">www.kalenderjawaabadi.my.id</a>
+            <button class="btn" onclick="copyText(&quot;https://www.kalenderjawaabadi.my.id/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://organisasi-book-three.vercel.app/" target="_blank" rel="noopener">organisasi-book-three.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://organisasi-book-three.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://elementor-mini.vercel.app/" target="_blank" rel="noopener">elementor-mini.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://elementor-mini.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Vercel">Vercel</span>
+          <span class="account-name" style="margin-left:6px;">tiuss168</span>
+        </div>
+        <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">13 situs</span>
+      </div>
+      <ul class="project-list">
+          <li class="project-item">
+            <a class="project-link mono" href="https://madamlouis.vercel.app/" target="_blank" rel="noopener">madamlouis.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://madamlouis.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://app-financial-six.vercel.app/" target="_blank" rel="noopener">app-financial-six.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://app-financial-six.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://kalender-tius.vercel.app/" target="_blank" rel="noopener">kalender-tius.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://kalender-tius.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://www.sasmitatius.online/" target="_blank" rel="noopener">www.sasmitatius.online</a>
+            <button class="btn" onclick="copyText(&quot;https://www.sasmitatius.online/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://grace-daily-seven.vercel.app/" target="_blank" rel="noopener">grace-daily-seven.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://grace-daily-seven.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://organisasi-book.vercel.app/" target="_blank" rel="noopener">organisasi-book.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://organisasi-book.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://marketplace-app-eta-nine.vercel.app/" target="_blank" rel="noopener">marketplace-app-eta-nine.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://marketplace-app-eta-nine.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://gallery-photo-sasmita.vercel.app/" target="_blank" rel="noopener">gallery-photo-sasmita.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://gallery-photo-sasmita.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://timotius.my.id/" target="_blank" rel="noopener">timotius.my.id</a>
+            <button class="btn" onclick="copyText(&quot;https://timotius.my.id/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://mega-player.vercel.app/" target="_blank" rel="noopener">mega-player.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://mega-player.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://todo-list-rust-delta-93.vercel.app/" target="_blank" rel="noopener">todo-list-rust-delta-93.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://todo-list-rust-delta-93.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://diary-ten-beta.vercel.app/" target="_blank" rel="noopener">diary-ten-beta.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://diary-ten-beta.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://radio-online-tius.vercel.app/" target="_blank" rel="noopener">radio-online-tius.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://radio-online-tius.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Vercel">Vercel</span>
+          <span class="account-name" style="margin-left:6px;">timotiuss75</span>
+        </div>
+        <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">2 situs</span>
+      </div>
+      <ul class="project-list">
+          <li class="project-item">
+            <a class="project-link mono" href="https://tius-app.vercel.app/" target="_blank" rel="noopener">tius-app.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://tius-app.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://semesta-cakra-id.vercel.app/" target="_blank" rel="noopener">semesta-cakra-id.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://semesta-cakra-id.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Vercel">Vercel</span>
+          <span class="account-name" style="margin-left:6px;">tiuss75</span>
+        </div>
+        <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">12 situs</span>
+      </div>
+      <ul class="project-list">
+          <li class="project-item">
+            <a class="project-link mono" href="https://timotius-upload-firebase.vercel.app/" target="_blank" rel="noopener">timotius-upload-firebase.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://timotius-upload-firebase.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://kelenteng-ku.vercel.app/" target="_blank" rel="noopener">kelenteng-ku.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://kelenteng-ku.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://ledger-pro-iota.vercel.app/" target="_blank" rel="noopener">ledger-pro-iota.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://ledger-pro-iota.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://kalender-online-o6s7.vercel.app/" target="_blank" rel="noopener">kalender-online-o6s7.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://kalender-online-o6s7.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://wargahub-vert.vercel.app/" target="_blank" rel="noopener">wargahub-vert.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://wargahub-vert.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://maju-jaya-collection.vercel.app/" target="_blank" rel="noopener">maju-jaya-collection.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://maju-jaya-collection.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://landingpages-statik.vercel.app/" target="_blank" rel="noopener">landingpages-statik.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://landingpages-statik.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://hypnopwellness.vercel.app/" target="_blank" rel="noopener">hypnopwellness.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://hypnopwellness.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://timotius-imagekit.vercel.app/" target="_blank" rel="noopener">timotius-imagekit.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://timotius-imagekit.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://tanya-dewa.vercel.app/" target="_blank" rel="noopener">tanya-dewa.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://tanya-dewa.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://arisan-six.vercel.app/" target="_blank" rel="noopener">arisan-six.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://arisan-six.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        
+          <li class="project-item">
+            <a class="project-link mono" href="https://cicilan-app.vercel.app/" target="_blank" rel="noopener">cicilan-app.vercel.app</a>
+            <button class="btn" onclick="copyText(&quot;https://cicilan-app.vercel.app/&quot;, &quot;URL&quot;)">Salin</button>
+          </li>
+        </ul>
+    </div></div>
+    </section>
+
+    <!-- TAB 4: FIREBASE -->
+    <section id="tab-firebase" class="section-panel">
+      <div class="section-header">
+        <h2 class="section-title">Proyek Firebase (9 Akun | 50 Proyek Unik)</h2>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" class="search-box" id="fbSearch" placeholder="Cari nama proyek, Project ID, atau email akun..." oninput="renderFirebase()">
+        <select class="filter-select" id="fbAccountFilter" onchange="renderFirebase()"><option value="ALL">Semua Akun Firebase (9)</option><option value="timotiusfamily@gmail.com">timotiusfamily@gmail.com (9 proyek)</option><option value="renunganlife@gmail.com">renunganlife@gmail.com (2 proyek)</option><option value="sasmitatius@gmail.com">sasmitatius@gmail.com (5 proyek)</option><option value="timotiuss75@gmail.com">timotiuss75@gmail.com (4 proyek)</option><option value="tiuss75@gmail.com">tiuss75@gmail.com (12 proyek)</option><option value="tiuss168@gmail.com">tiuss168@gmail.com (6 proyek)</option><option value="belanjamudah45@gmail.com">belanjamudah45@gmail.com (2 proyek)</option><option value="tiusmusik@gmail.com">tiusmusik@gmail.com (6 proyek)</option><option value="petunganjawa@gmail.com">petunganjawa@gmail.com (3 proyek)</option></select>
+      </div>
+
+      <div class="account-grid" id="firebaseGrid"><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Firebase">Firebase</span>
+          <span class="account-name" style="margin-left:6px;">timotiusfamily@gmail.com</span>
+        </div>
+        <button class="btn" onclick="copyText(&quot;timotiusfamily@gmail.com&quot;, &quot;Email&quot;)">Salin Email</button>
+      </div>
+      <ul class="project-list">
+        <li class="project-item">
+          <div>
+            <strong>1. Diabetes Management</strong>
+            
+            <span class="note mono">ID: diabetes-management-c1b37 • Duplikat di daftar</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;diabetes-management-c1b37&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>2. Notes</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Notes&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>3. Purchasing</strong>
+            
+            <span class="note mono">Perbaikan dari: Purcharcing</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;Purchasing&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>4. Supplier Notes</strong>
+            
+            <span class="note mono">ID: supplier-notes-36c99</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;supplier-notes-36c99&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>5. Nota Toko</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Nota Toko&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>6. Password Manager</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Password Manager&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>7. POS Kasir</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;POS Kasir&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>8. Kalender Wuku</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Kalender Wuku&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>9. Data Kependudukan</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Data Kependudukan&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Firebase">Firebase</span>
+          <span class="account-name" style="margin-left:6px;">renunganlife@gmail.com</span>
+        </div>
+        <button class="btn" onclick="copyText(&quot;renunganlife@gmail.com&quot;, &quot;Email&quot;)">Salin Email</button>
+      </div>
+      <ul class="project-list">
+        <li class="project-item">
+          <div>
+            <strong>1. Renungan Life</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Renungan Life&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>2. Hipnoterapi</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Hipnoterapi&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Firebase">Firebase</span>
+          <span class="account-name" style="margin-left:6px;">sasmitatius@gmail.com</span>
+        </div>
+        <button class="btn" onclick="copyText(&quot;sasmitatius@gmail.com&quot;, &quot;Email&quot;)">Salin Email</button>
+      </div>
+      <ul class="project-list">
+        <li class="project-item">
+          <div>
+            <strong>1. Agnes POS</strong>
+            
+            <span class="note mono">ID: agnes-pos</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;agnes-pos&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>2. Kalender Jawa Abadi</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Kalender Jawa Abadi&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>3. Photobook</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Photobook&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>4. Maju Jaya Collection</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Maju Jaya Collection&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>5. Gallery Photo</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Gallery Photo&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Firebase">Firebase</span>
+          <span class="account-name" style="margin-left:6px;">timotiuss75@gmail.com</span>
+        </div>
+        <button class="btn" onclick="copyText(&quot;timotiuss75@gmail.com&quot;, &quot;Email&quot;)">Salin Email</button>
+      </div>
+      <ul class="project-list">
+        <li class="project-item">
+          <div>
+            <strong>1. Meteorit Indonesia</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Meteorit Indonesia&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>2. Chiamsi</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Chiamsi&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>3. OCR Report</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;OCR Report&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>4. Gallery Tius</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Gallery Tius&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Firebase">Firebase</span>
+          <span class="account-name" style="margin-left:6px;">tiuss75@gmail.com</span>
+        </div>
+        <button class="btn" onclick="copyText(&quot;tiuss75@gmail.com&quot;, &quot;Email&quot;)">Salin Email</button>
+      </div>
+      <ul class="project-list">
+        <li class="project-item">
+          <div>
+            <strong>1. Projects</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Projects&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>2. TTS Tius</strong>
+            
+            <span class="note mono">ID: tts-tius-357ce</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;tts-tius-357ce&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>3. Cicilan Manager</strong>
+            
+            <span class="note mono">ID: cicilan-manager-72c90</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;cicilan-manager-72c90&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>4. Ajaran Jawa</strong>
+            
+            <span class="note mono">ID: ajaran-jawa</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;ajaran-jawa&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>5. Afirmasi</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Afirmasi&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>6. Petungan</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Petungan&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>7. Suhu Tius</strong>
+            
+            <span class="note mono">ID: suhu-tius</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;suhu-tius&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>8. Kasir Toko</strong>
+            
+            <span class="note mono">ID: kasir-toko-70d61</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;kasir-toko-70d61&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>9. Kitab Mantra</strong>
+            
+            <span class="note mono">Duplikat di daftar</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;Kitab Mantra&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>10. Kalender Ramalan</strong>
+            
+            <span class="note mono">ID: kalender-ramalan</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;kalender-ramalan&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>11. Music Player Radio</strong>
+            
+            <span class="note mono">ID: music-player-radio-abbb2</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;music-player-radio-abbb2&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>12. App Rapat</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;App Rapat&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Firebase">Firebase</span>
+          <span class="account-name" style="margin-left:6px;">tiuss168@gmail.com</span>
+        </div>
+        <button class="btn" onclick="copyText(&quot;tiuss168@gmail.com&quot;, &quot;Email&quot;)">Salin Email</button>
+      </div>
+      <ul class="project-list">
+        <li class="project-item">
+          <div>
+            <strong>1. Notes</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Notes&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>2. Financial Note App</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Financial Note App&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>3. Hashtag POS</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Hashtag POS&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>4. AP AR Report</strong>
+            
+            <span class="note mono">Perbaikan dari: AP AR Repot</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;AP AR Report&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>5. HomePage</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;HomePage&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>6. Phonebook Tius</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Phonebook Tius&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Firebase">Firebase</span>
+          <span class="account-name" style="margin-left:6px;">belanjamudah45@gmail.com</span>
+        </div>
+        <button class="btn" onclick="copyText(&quot;belanjamudah45@gmail.com&quot;, &quot;Email&quot;)">Salin Email</button>
+      </div>
+      <ul class="project-list">
+        <li class="project-item">
+          <div>
+            <strong>1. Belanjamudah</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Belanjamudah&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>2. Chatprivat</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Chatprivat&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Firebase">Firebase</span>
+          <span class="account-name" style="margin-left:6px;">tiusmusik@gmail.com</span>
+        </div>
+        <button class="btn" onclick="copyText(&quot;tiusmusik@gmail.com&quot;, &quot;Email&quot;)">Salin Email</button>
+      </div>
+      <ul class="project-list">
+        <li class="project-item">
+          <div>
+            <strong>1. Dewa Tionghoa</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Dewa Tionghoa&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>2. Wargahub</strong>
+            
+            <span class="note mono">ID: wargahub-471a6</span>
+          </div>
+          <button class="btn" onclick="copyText(&quot;wargahub-471a6&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>3. Theta Indigo</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Theta Indigo&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>4. Landing Pages</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Landing Pages&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>5. Gallery Photo</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Gallery Photo&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>6. Tius Music</strong>
+            
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;Tius Music&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      </ul>
+    </div><div class="account-card">
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Firebase">Firebase</span>
+          <span class="account-name" style="margin-left:6px;">petunganjawa@gmail.com</span>
+        </div>
+        <button class="btn" onclick="copyText(&quot;petunganjawa@gmail.com&quot;, &quot;Email&quot;)">Salin Email</button>
+      </div>
+      <ul class="project-list">
+        <li class="project-item">
+          <div>
+            <strong>1. Petungan Jawa News</strong>
+            <div><a class="project-link mono" href="https://petugan-jawa-news.web.app/" target="_blank" rel="noopener">https://petugan-jawa-news.web.app/</a></div>
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;https://petugan-jawa-news.web.app/&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>2. Video Pexels</strong>
+            <div><a class="project-link mono" href="https://video-pexels.web.app/" target="_blank" rel="noopener">https://video-pexels.web.app/</a></div>
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;https://video-pexels.web.app/&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      
+        <li class="project-item">
+          <div>
+            <strong>3. Kalender Wuku Abadi</strong>
+            <div><a class="project-link mono" href="https://kalender-wuku-abadi.web.app/" target="_blank" rel="noopener">https://kalender-wuku-abadi.web.app/</a></div>
+            
+          </div>
+          <button class="btn" onclick="copyText(&quot;https://kalender-wuku-abadi.web.app/&quot;, &quot;Info proyek&quot;)">Salin</button>
+        </li>
+      </ul>
+    </div></div>
+    </section>
+
+    <!-- TAB 5: KEAMANAN & EKSPOR TERENKRIPSI -->
+    <section id="tab-security" class="section-panel active">
+      <div class="section-header">
+        <h2 class="section-title">Keamanan Brankas &amp; Ekspor Terenkripsi</h2>
+      </div>
+
+      <div class="security-card">
+        <p style="margin-top:0;font-size:0.9rem;color:#334155;">
+          Seluruh data di dalam file ini disimpan dalam bentuk <strong>ciphertext AES-256-GCM</strong> (diturunkan dengan <strong>PBKDF2-SHA256 200.000 iterasi</strong>). Tanpa Master Password yang benar, isi kode sumber tidak menampilkan sandi dalam bentuk teks biasa.
+        </p>
+
+        <form onsubmit="changePasswordAndExport(event)">
+          <div class="form-group">
+            <label class="form-label" for="newMasterPass">Master Password Baru</label>
+            <input type="password" id="newMasterPass" class="form-input" placeholder="Minimal 8 karakter..." minlength="6" required="">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newMasterPassConfirm">Ulangi Master Password Baru</label>
+            <input type="password" id="newMasterPassConfirm" class="form-input" placeholder="Ulangi sandi baru..." minlength="6" required="">
+          </div>
+          <button type="submit" class="btn btn-primary">Simpan Sandi Baru &amp; Unduh File HTML Terenkripsi</button>
+        </form>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;">
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:0;">
+          Catatan: Tombol di atas akan mengunduh salinan file HTML mandiri baru yang sudah dikunci dengan Master Password pilihan Anda (dan menghapus petunjuk sandi bawaan dari layar login).
+        </p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast">Tersalin ke clipboard</div>
+
+<script>
+// ================= ENCRYPTED PAYLOAD (AES-256-GCM + PBKDF2) =================
+const VAULT_CONFIG = {"salt":"5yGwnsDDwRDBF+c8GYWIgA==","iv":"iMnTiLsMl2foOCAp","iterations":200000,"customPasswordSet":true,"ciphertext":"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"};
+
+let vaultData = null;
+let showAllPass = false;
+const revealedPass = new Set();
+let idleTimer = null;
+
+// ================= WEB CRYPTO HELPERS =================
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function bytesToB64(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+async function deriveKey(password, saltBytes, iterations) {
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+  return crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: saltBytes,
+      iterations: iterations,
+      hash: "SHA-256"
+    },
+    baseKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function decryptVault(password) {
+  const salt = b64ToBytes(VAULT_CONFIG.salt);
+  const iv = b64ToBytes(VAULT_CONFIG.iv);
+  const cipher = b64ToBytes(VAULT_CONFIG.ciphertext);
+  const key = await deriveKey(password, salt, VAULT_CONFIG.iterations);
+  const plainBuf = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: iv },
+    key,
+    cipher
+  );
+  const dec = new TextDecoder();
+  return JSON.parse(dec.decode(plainBuf));
+}
+
+async function encryptVault(dataObj, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const iterations = 200000;
+  const key = await deriveKey(password, salt, iterations);
+  const enc = new TextEncoder();
+  const plainBytes = enc.encode(JSON.stringify(dataObj));
+  const cipherBuf = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv: iv },
+    key,
+    plainBytes
+  );
+  return {
+    salt: bytesToB64(salt),
+    iv: bytesToB64(iv),
+    iterations: iterations,
+    customPasswordSet: true,
+    ciphertext: bytesToB64(new Uint8Array(cipherBuf))
+  };
+}
+
+// ================= LOCK / UNLOCK LOGIC =================
+if (VAULT_CONFIG.customPasswordSet) {
+  const hint = document.getElementById("lockHint");
+  if (hint) hint.style.display = "none";
+}
+
+async function handleUnlock(e) {
+  e.preventDefault();
+  const pass = document.getElementById("masterPassInput").value;
+  const errEl = document.getElementById("lockError");
+  const btn = document.getElementById("unlockSubmitBtn");
+
+  errEl.style.display = "none";
+  btn.disabled = true;
+  btn.textContent = "Mendekripsi...";
+
+  try {
+    vaultData = await decryptVault(pass);
+    document.getElementById("masterPassInput").value = "";
+    document.getElementById("lockScreen").style.display = "none";
+    document.getElementById("appContainer").style.display = "block";
+    initMenus();
+    renderAccounts();
+    renderVercel();
+    renderFirebase();
+    resetIdleTimer();
+  } catch (err) {
+    errEl.textContent = "Master Password salah atau gagal mendekripsi data.";
+    errEl.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Buka Brankas";
+  }
+}
+
+function lockVault() {
+  vaultData = null;
+  revealedPass.clear();
+  showAllPass = false;
+  document.getElementById("accountsTableBody").innerHTML = "";
+  document.getElementById("vercelGrid").innerHTML = "";
+  document.getElementById("firebaseGrid").innerHTML = "";
+  document.getElementById("globalSearchResults").innerHTML = "";
+  document.getElementById("appContainer").style.display = "none";
+  document.getElementById("lockScreen").style.display = "flex";
+  document.getElementById("masterPassInput").focus();
+}
+
+function resetIdleTimer() {
+  clearTimeout(idleTimer);
+  // Auto-lock setelah 10 menit tidak ada aktivitas
+  idleTimer = setTimeout(() => {
+    if (vaultData) lockVault();
+  }, 10 * 60 * 1000);
+}
+
+["click", "keydown", "mousemove"].forEach(evt => {
+  document.addEventListener(evt, () => {
+    if (vaultData) resetIdleTimer();
+  });
+});
+
+async function changePasswordAndExport(e) {
+  e.preventDefault();
+  const p1 = document.getElementById("newMasterPass").value;
+  const p2 = document.getElementById("newMasterPassConfirm").value;
+  if (p1 !== p2) {
+    showToast("Konfirmasi sandi tidak cocok!");
+    return;
+  }
+
+  const newConfig = await encryptVault(vaultData, p1);
+  // Reconstruct clean HTML file with updated VAULT_CONFIG
+  const currentDoc = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  const updatedDoc = currentDoc.replace(
+    /const VAULT_CONFIG = \{[\s\S]*?\};/,
+    "const VAULT_CONFIG = " + JSON.stringify(newConfig) + ";"
+  );
+
+  const blob = new Blob([updatedDoc], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "workspace-akun-hub-encrypted.html";
+  a.click();
+  URL.revokeObjectURL(a.href);
+
+  document.getElementById("newMasterPass").value = "";
+  document.getElementById("newMasterPassConfirm").value = "";
+  showToast("File HTML terenkripsi berhasil diunduh!");
+}
+
+// ================= UTILITIES =================
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+function copyText(text, label) {
+  navigator.clipboard.writeText(text).then(() => {
+    showToast(label + " tersalin!");
+  });
+}
+
+// ================= NAVIGATION & DROPDOWNS =================
+function closeAllDropdowns() {
+  document.querySelectorAll(".dropdown-menu").forEach(el => el.classList.remove("open"));
+}
+
+function toggleDropdown(id, event) {
+  event.stopPropagation();
+  const el = document.getElementById(id);
+  const wasOpen = el.classList.contains("open");
+  closeAllDropdowns();
+  if (!wasOpen) el.classList.add("open");
+}
+
+document.addEventListener("click", closeAllDropdowns);
+
+function switchTab(tabName) {
+  closeAllDropdowns();
+  document.querySelectorAll(".section-panel").forEach(p => p.classList.remove("active"));
+  document.getElementById("tab-" + tabName).classList.add("active");
+
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  const activeBtn = document.querySelector(`.nav-btn[data-tab="${tabName}"]`);
+  if (activeBtn) activeBtn.classList.add("active");
+}
+
+function goAccounts(cat) {
+  switchTab("accounts");
+  document.getElementById("accCategory").value = cat;
+  renderAccounts();
+}
+
+function goVercel(acc) {
+  switchTab("vercel");
+  document.getElementById("vercelAccountFilter").value = acc;
+  renderVercel();
+}
+
+function goFirebase(acc) {
+  switchTab("firebase");
+  document.getElementById("fbAccountFilter").value = acc;
+  renderFirebase();
+}
+
+// ================= INIT DROPDOWNS & STATS =================
+function initMenus() {
+  const { accountsData, vercelData, firebaseData } = vaultData;
+
+  document.getElementById("cnt-acc-all").textContent = accountsData.length;
+  document.getElementById("cnt-acc-email").textContent = accountsData.filter(a => a.cat === "Email").length;
+  document.getElementById("cnt-acc-github").textContent = accountsData.filter(a => a.cat === "GitHub").length;
+  document.getElementById("cnt-acc-other").textContent = accountsData.filter(a => a.cat === "Lainnya").length;
+  document.getElementById("stat-accounts").textContent = accountsData.length;
+
+  const totalVercel = vercelData.reduce((s, v) => s + v.urls.length, 0);
+  document.getElementById("cnt-vercel-all").textContent = totalVercel;
+  document.getElementById("nav-vercel-count").textContent = `(${totalVercel})`;
+  document.getElementById("stat-vercel").textContent = totalVercel;
+
+  const ddVercelList = document.getElementById("dd-vercel-list");
+  ddVercelList.innerHTML = "";
+  const selVercel = document.getElementById("vercelAccountFilter");
+  selVercel.innerHTML = `<option value="ALL">Semua Akun Vercel (6)</option>`;
+  vercelData.forEach(v => {
+    const btn = document.createElement("button");
+    btn.className = "dropdown-item";
+    btn.innerHTML = `<span>${escapeHtml(v.account)}</span> <span class="count">${v.urls.length}</span>`;
+    btn.onclick = () => goVercel(v.account);
+    ddVercelList.appendChild(btn);
+
+    const opt = document.createElement("option");
+    opt.value = v.account;
+    opt.textContent = `${v.account} (${v.urls.length} situs)`;
+    selVercel.appendChild(opt);
+  });
+
+  document.getElementById("nav-fb-count").textContent = "(50)";
+  const ddFbList = document.getElementById("dd-firebase-list");
+  ddFbList.innerHTML = "";
+  const selFb = document.getElementById("fbAccountFilter");
+  selFb.innerHTML = `<option value="ALL">Semua Akun Firebase (9)</option>`;
+  firebaseData.forEach(f => {
+    const shortName = f.account.split("@")[0];
+    const btn = document.createElement("button");
+    btn.className = "dropdown-item";
+    btn.innerHTML = `<span>${escapeHtml(shortName)}</span> <span class="count">${f.projects.length}</span>`;
+    btn.onclick = () => goFirebase(f.account);
+    ddFbList.appendChild(btn);
+
+    const opt = document.createElement("option");
+    opt.value = f.account;
+    opt.textContent = `${f.account} (${f.projects.length} proyek)`;
+    selFb.appendChild(opt);
+  });
+}
+
+// ================= RENDER ACCOUNTS =================
+function togglePassRow(idx) {
+  if (revealedPass.has(idx)) revealedPass.delete(idx);
+  else revealedPass.add(idx);
+  renderAccounts();
+}
+
+function toggleAllPasswords() {
+  showAllPass = !showAllPass;
+  revealedPass.clear();
+  document.getElementById("toggleAllPassBtn").textContent = showAllPass
+    ? "Sembunyikan Semua Sandi"
+    : "Tampilkan Semua Sandi";
+  renderAccounts();
+}
+
+function renderAccounts() {
+  if (!vaultData) return;
+  const q = document.getElementById("accSearch").value.toLowerCase();
+  const cat = document.getElementById("accCategory").value;
+  const tbody = document.getElementById("accountsTableBody");
+  tbody.innerHTML = "";
+
+  vaultData.accountsData.forEach((item, idx) => {
+    if (cat !== "ALL" && item.cat !== cat) return;
+    if (q && !(item.user.toLowerCase().includes(q) || item.note.toLowerCase().includes(q) || item.cat.toLowerCase().includes(q))) return;
+
+    const visible = showAllPass || revealedPass.has(idx);
+    const masked = "•".repeat(Math.max(item.pass.length, 6));
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><span class="badge badge-${item.cat}">${item.cat}</span></td>
+      <td>
+        <span class="mono">${escapeHtml(item.user)}</span>
+        <span class="note">${escapeHtml(item.note)}</span>
+      </td>
+      <td class="mono">${visible ? escapeHtml(item.pass) : masked}</td>
+      <td>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="togglePassRow(${idx})">${visible ? "Tutup" : "Lihat"}</button>
+          <button class="btn" onclick='copyText(${JSON.stringify(item.user)}, "Username")'>Salin User</button>
+          <button class="btn btn-primary" onclick='copyText(${JSON.stringify(item.pass)}, "Sandi")'>Salin Sandi</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ================= RENDER VERCEL =================
+function renderVercel() {
+  if (!vaultData) return;
+  const q = document.getElementById("vercelSearch").value.toLowerCase();
+  const accFilter = document.getElementById("vercelAccountFilter").value;
+  const grid = document.getElementById("vercelGrid");
+  grid.innerHTML = "";
+
+  vaultData.vercelData.forEach(group => {
+    if (accFilter !== "ALL" && group.account !== accFilter) return;
+
+    const filteredUrls = group.urls.filter(u =>
+      u.toLowerCase().includes(q) || group.account.toLowerCase().includes(q)
+    );
+
+    if (q && filteredUrls.length === 0 && !group.account.toLowerCase().includes(q)) return;
+
+    const card = document.createElement("div");
+    card.className = "account-card";
+
+    let bodyHtml = "";
+    if (filteredUrls.length === 0) {
+      bodyHtml = `<div class="empty-state">Belum ada URL proyek terdaftar</div>`;
+    } else {
+      bodyHtml = `<ul class="project-list">` + filteredUrls.map(url => {
+        const cleanLabel = url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+        return `
+          <li class="project-item">
+            <a class="project-link mono" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(cleanLabel)}</a>
+            <button class="btn" onclick='copyText(${JSON.stringify(url)}, "URL")'>Salin</button>
+          </li>
+        `;
+      }).join("") + `</ul>`;
+    }
+
+    card.innerHTML = `
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Vercel">Vercel</span>
+          <span class="account-name" style="margin-left:6px;">${escapeHtml(group.account)}</span>
+        </div>
+        <span style="font-size:0.8rem;color:var(--muted);font-weight:600;">${filteredUrls.length} situs</span>
+      </div>
+      ${bodyHtml}
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ================= RENDER FIREBASE =================
+function renderFirebase() {
+  if (!vaultData) return;
+  const q = document.getElementById("fbSearch").value.toLowerCase();
+  const accFilter = document.getElementById("fbAccountFilter").value;
+  const grid = document.getElementById("firebaseGrid");
+  grid.innerHTML = "";
+
+  vaultData.firebaseData.forEach(group => {
+    if (accFilter !== "ALL" && group.account !== accFilter) return;
+
+    const filteredProjects = group.projects.filter(p =>
+      p.name.toLowerCase().includes(q) ||
+      (p.id && p.id.toLowerCase().includes(q)) ||
+      (p.url && p.url.toLowerCase().includes(q)) ||
+      group.account.toLowerCase().includes(q)
+    );
+
+    if (q && filteredProjects.length === 0 && !group.account.toLowerCase().includes(q)) return;
+
+    const card = document.createElement("div");
+    card.className = "account-card";
+
+    const listHtml = filteredProjects.map((p, i) => {
+      const copyVal = p.url || p.id || p.name;
+      const meta = [
+        p.id ? `ID: ${p.id}` : "",
+        p.note ? p.note : ""
+      ].filter(Boolean).join(" • ");
+
+      return `
+        <li class="project-item">
+          <div>
+            <strong>${i + 1}. ${escapeHtml(p.name)}</strong>
+            ${p.url ? `<div><a class="project-link mono" href="${escapeHtml(p.url)}" target="_blank" rel="noopener">${escapeHtml(p.url)}</a></div>` : ""}
+            ${meta ? `<span class="note mono">${escapeHtml(meta)}</span>` : ""}
+          </div>
+          <button class="btn" onclick='copyText(${JSON.stringify(copyVal)}, "Info proyek")'>Salin</button>
+        </li>
+      `;
+    }).join("");
+
+    card.innerHTML = `
+      <div class="account-card-header">
+        <div>
+          <span class="badge badge-Firebase">Firebase</span>
+          <span class="account-name" style="margin-left:6px;">${escapeHtml(group.account)}</span>
+        </div>
+        <button class="btn" onclick='copyText(${JSON.stringify(group.account)}, "Email")'>Salin Email</button>
+      </div>
+      <ul class="project-list">${listHtml}</ul>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ================= GLOBAL SEARCH =================
+function runGlobalSearch() {
+  if (!vaultData) return;
+  const q = document.getElementById("globalSearch").value.trim().toLowerCase();
+  const container = document.getElementById("globalSearchResults");
+  if (!q) {
+    container.innerHTML = "";
+    return;
+  }
+
+  let html = "";
+
+  const accMatches = vaultData.accountsData.filter(a =>
+    a.user.toLowerCase().includes(q) || a.note.toLowerCase().includes(q)
+  );
+  if (accMatches.length) {
+    html += `<h3 style="margin:14px 0 8px;font-size:1rem;">Akun &amp; Sandi (${accMatches.length})</h3><div class="card-table"><table><tbody>` +
+      accMatches.map(a => `
+        <tr>
+          <td><span class="badge badge-${a.cat}">${a.cat}</span></td>
+          <td class="mono">${escapeHtml(a.user)} <span class="note">${escapeHtml(a.note)}</span></td>
+          <td>
+            <button class="btn" onclick='copyText(${JSON.stringify(a.user)}, "User")'>Salin User</button>
+            <button class="btn btn-primary" onclick='copyText(${JSON.stringify(a.pass)}, "Sandi")'>Salin Sandi</button>
+          </td>
+        </tr>
+      `).join("") + `</tbody></table></div>`;
+  }
+
+  const vercelMatches = [];
+  vaultData.vercelData.forEach(g => {
+    g.urls.forEach(u => {
+      if (u.toLowerCase().includes(q) || g.account.toLowerCase().includes(q)) {
+        vercelMatches.push({ account: g.account, url: u });
+      }
+    });
+  });
+  if (vercelMatches.length) {
+    html += `<h3 style="margin:14px 0 8px;font-size:1rem;">Proyek Vercel (${vercelMatches.length})</h3><div class="card-table"><table><tbody>` +
+      vercelMatches.map(v => `
+        <tr>
+          <td><span class="badge badge-Vercel">${escapeHtml(v.account)}</span></td>
+          <td><a class="project-link mono" href="${escapeHtml(v.url)}" target="_blank">${escapeHtml(v.url)}</a></td>
+          <td><button class="btn" onclick='copyText(${JSON.stringify(v.url)}, "URL")'>Salin URL</button></td>
+        </tr>
+      `).join("") + `</tbody></table></div>`;
+  }
+
+  const fbMatches = [];
+  vaultData.firebaseData.forEach(g => {
+    g.projects.forEach(p => {
+      if (p.name.toLowerCase().includes(q) || (p.id && p.id.toLowerCase().includes(q)) || g.account.toLowerCase().includes(q)) {
+        fbMatches.push({ account: g.account, project: p });
+      }
+    });
+  });
+  if (fbMatches.length) {
+    html += `<h3 style="margin:14px 0 8px;font-size:1rem;">Proyek Firebase (${fbMatches.length})</h3><div class="card-table"><table><tbody>` +
+      fbMatches.map(f => `
+        <tr>
+          <td><span class="badge badge-Firebase">${escapeHtml(f.account)}</span></td>
+          <td><strong>${escapeHtml(f.project.name)}</strong> ${f.project.id ? `<span class="note mono">ID: ${escapeHtml(f.project.id)}</span>` : ""}</td>
+          <td><button class="btn" onclick='copyText(${JSON.stringify(f.project.id || f.project.name)}, "Proyek")'>Salin</button></td>
+        </tr>
+      `).join("") + `</tbody></table></div>`;
+  }
+
+  if (!html) {
+    html = `<div class="empty-state">Tidak ditemukan hasil untuk "${escapeHtml(q)}"</div>`;
+  }
+
+  container.innerHTML = html;
+}
+</script>
+
+
+</body></html>
